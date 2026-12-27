@@ -1,0 +1,41 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - name: Alert rules
+        run: docker run --rm -v "$PWD/monitoring:/m" --entrypoint promtool prom/prometheus:v3.5.0 test rules /m/alerts_test.yml
+
+  stack:                       # the whole thing: service, Prometheus and Grafana, fed with real held-out days
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install numpy pandas requests
+      - run: docker compose up -d --build
+      - name: Replay 60 real days
+        run: |
+          for i in $(seq 60); do curl -sf localhost:8000/health && break; sleep 2; done
+          python scripts/replay.py --days 60
+      - name: State survives a restart
+        run: |
+          docker compose restart service
+          for i in $(seq 30); do curl -sf localhost:8000/health && break; sleep 2; done
+          curl -sf localhost:8000/status | tee /dev/stderr | grep -q '"batch":89'
+      - name: Prometheus and Grafana see it
+        run: |
+          for i in $(seq 30); do curl -s 'localhost:9090/api/v1/query?query=drift_batches_total' | grep -q '"60"' && break; sleep 2; done
+          curl -s 'localhost:9090/api/v1/query?query=drift_batches_total' | tee /dev/stderr | grep -q '"60"'
+          curl -s localhost:9090/api/v1/rules | grep -q LowMeasuredAccuracy
+          for i in $(seq 30); do curl -sf localhost:3000/api/dashboards/uid/drift-recovery | grep -q '"Drift recovery"' && break; sleep 2; done
+          curl -sf localhost:3000/api/dashboards/uid/drift-recovery | grep -q '"Drift recovery"'
+      - if: failure()
+        run: docker compose logs --tail 50

@@ -1,0 +1,10 @@
+cache
+data
+runs
+results
+mlruns
+mlflow.db
+.git
+state
+**/__pycache__
+.venv

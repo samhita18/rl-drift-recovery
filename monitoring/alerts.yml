@@ -1,0 +1,21 @@
+groups:
+  - name: drift-recovery
+    rules:
+      - alert: ServiceDown
+        expr: up{job="drift-recovery"} == 0
+        for: 1m
+        annotations: {summary: "The model service is not answering"}
+      - alert: LowMeasuredAccuracy
+        expr: drift_measured_accuracy < 0.6
+        for: 1m
+        annotations: {summary: "Accuracy on the last labels we paid for is {{ $value | humanizePercentage }}"}
+      - alert: LabelsOverdue
+        expr: drift_request_age >= 5
+        annotations: {summary: "A label request has been open for {{ $value }} batches: the old model keeps serving"}
+      - alert: BudgetSpentAndModelOld
+        expr: drift_model_age > 30 and drift_budget_left < 48
+        annotations: {summary: "No budget left for a retrain and the model is {{ $value }} batches old"}
+      - alert: FeatureDrift
+        expr: drift_drift > 1
+        for: 1m
+        annotations: {summary: "Input features have moved {{ $value }} standard deviations since training"}

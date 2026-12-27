@@ -1,0 +1,8 @@
+-r requirements-serve.txt
+torch
+matplotlib
+streamlit
+mlflow
+requests
+httpx
+pytest

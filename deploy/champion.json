@@ -1,0 +1,13 @@
+{
+ "policy": "probe",
+ "params": {
+  "k": 3,
+  "tau": 0.8,
+  "W": 7
+ },
+ "pace": false,
+ "data": "elec2",
+ "budget": 0.2,
+ "period": 120,
+ "probe_n": 8
+}

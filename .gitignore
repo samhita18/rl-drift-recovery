@@ -1,0 +1,11 @@
+data/
+cache/
+state/
+mlruns/
+mlflow.db
+runs_old/
+logs/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

@@ -1,0 +1,26 @@
+rule_files: [alerts.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - {series: 'up{job="drift-recovery"}', values: '1 1 1 0 0 0'}
+      - {series: 'drift_measured_accuracy{job="drift-recovery"}', values: '0.8 0.5 0.5 0.5 0.8 0.8'}
+      - {series: 'drift_request_age{job="drift-recovery"}', values: '0 1 4 5 6 0'}
+      - {series: 'drift_model_age{job="drift-recovery"}', values: '10 31 32 33 34 1'}
+      - {series: 'drift_budget_left{job="drift-recovery"}', values: '500 500 40 40 40 40'}
+    alert_rule_test:
+      - {eval_time: 2m, alertname: LabelsOverdue, exp_alerts: []}
+      - eval_time: 3m
+        alertname: LabelsOverdue
+        exp_alerts: [{exp_labels: {job: drift-recovery}, exp_annotations: {summary: "A label request has been open for 5 batches: the old model keeps serving"}}]
+      - {eval_time: 5m, alertname: LabelsOverdue, exp_alerts: []}
+      - {eval_time: 1m, alertname: BudgetSpentAndModelOld, exp_alerts: []}
+      - eval_time: 2m
+        alertname: BudgetSpentAndModelOld
+        exp_alerts: [{exp_labels: {job: drift-recovery}, exp_annotations: {summary: "No budget left for a retrain and the model is 32 batches old"}}]
+      - eval_time: 2m
+        alertname: LowMeasuredAccuracy
+        exp_alerts: [{exp_labels: {job: drift-recovery}, exp_annotations: {summary: "Accuracy on the last labels we paid for is 50%"}}]
+      - eval_time: 4m
+        alertname: ServiceDown
+        exp_alerts: [{exp_labels: {job: drift-recovery}, exp_annotations: {summary: "The model service is not answering"}}]
